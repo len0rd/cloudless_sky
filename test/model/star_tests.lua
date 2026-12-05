@@ -79,11 +79,11 @@ notion("isTileTypeAllowedInSlot", function()
     star = Star({
         type = StarType.MULTI_STATIC,
         cost = getDefaultSlotCostForBoardPosition(7),
-        color = Star.GLAZED_PAVILION_BLUE_SIDE_MULTI_STATIC_COLORS,
+        color = Star.GLAZED_PAVILION_ORANGE_SIDE_MULTI_STATIC_COLORS,
     })
     for _, tileType in ipairs(TileType.ORDERED) do
         check(star:isTileTypeAllowedInSlot(tileType, 1)).is(
-            tileType == Star.GLAZED_PAVILION_BLUE_SIDE_MULTI_STATIC_COLORS[1]
+            tileType == Star.GLAZED_PAVILION_ORANGE_SIDE_MULTI_STATIC_COLORS[1]
         )
     end
 end)
@@ -98,9 +98,9 @@ notion("placeTile invalid type for star. 0 and not placed", function()
     star = Star({
         type = StarType.MULTI_STATIC,
         cost = getDefaultSlotCostForBoardPosition(7),
-        color = Star.GLAZED_PAVILION_BLUE_SIDE_MULTI_STATIC_COLORS,
+        color = Star.GLAZED_PAVILION_ORANGE_SIDE_MULTI_STATIC_COLORS,
     })
-    check(star:placeTile(Star.GLAZED_PAVILION_BLUE_SIDE_MULTI_STATIC_COLORS[2], 1)).is(0)
+    check(star:placeTile(Star.GLAZED_PAVILION_ORANGE_SIDE_MULTI_STATIC_COLORS[2], 1)).is(0)
     check(star:isEmpty()).is(true)
 end)
 

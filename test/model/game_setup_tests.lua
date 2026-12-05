@@ -43,8 +43,10 @@ notion("GameSetup defaults to the Base rules, and the same seed gives the same g
     end)
 end)
 
-notion("GameRules presets: Base and Mono Stars, looked up by id", function()
-    check(#GameRules.PRESETS).is(2)
+notion("GameRules presets: Base, Mono Stars and both Glazed Pavilion sides, looked up by id", function()
+    check(#GameRules.PRESETS).is(4)
+    check(GameRules.preset("glazed_orange").label).is("Glazed Orange")
+    check(GameRules.preset("glazed_purple").label).is("Glazed Purple")
     check(GameRules.preset("base").label).is("Base")
     check(GameRules.preset("mono").label).is("Mono Stars")
     check(GameRules.preset("mono").rules.playerMat.stars[1].type).is("MONO")

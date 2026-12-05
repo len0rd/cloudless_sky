@@ -219,3 +219,17 @@ notion("test/saves/placement_phase.json loads at the start of a 2-player placeme
     check(gameState.round.phase).is(gameState.RoundPhase.TILE_PLACEMENT)
     check(gameState.actionHistory[#gameState.actionHistory].name).is("BeginTurn")
 end)
+
+notion("test/saves/bonus_pickup.json loads with a pillar + statue bonus pickup owed", function()
+    -- see README "Save / load". Regenerate the save if this fails after a rules/action change
+    local BonusPickup = require("cloudless_sky.model.bonus_pickup")
+    local gameState, reason = SaveGame.decode((love.filesystem.read("test/saves/bonus_pickup.json")))
+    check(reason).is(nil)
+    check(gameState.round.phase).is(gameState.RoundPhase.TILE_PLACEMENT)
+    local last = gameState.actionHistory[#gameState.actionHistory]
+    check(last.name == "PlaceTile" or last.name == "AddScore").is(true)
+    local owed = BonusPickup.owed(gameState)
+    check(owed ~= nil).is(true)
+    check(owed.count).is(3)
+    check(#owed.bonuses).is(2)
+end)
