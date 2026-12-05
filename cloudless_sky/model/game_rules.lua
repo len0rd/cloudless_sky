@@ -194,10 +194,63 @@ function GameRules.bonusTiles(rules, kind)
     return (surrounds.bonusValueTiles and surrounds.bonusValueTiles[kind]) or 0
 end
 
+-----------------------------------------
+-- Glazed Pavilion expansion rule presets
+-----------------------------------------
+
+-- "Orange" mat. most like the base game
+GameRules.DEFAULTS.GLAZED_ORANGE_RULES = table.copy(GameRules.DEFAULTS.BASE_GAME_RULES)
+do
+    local rules = GameRules.DEFAULTS.GLAZED_ORANGE_RULES
+    rules.bonusSurrounds.enabled.fountain = true
+    rules.bonusSurrounds.bonusValueTiles.fountain = 1
+    rules.playerMat.stars[7] = {
+        type = "MULTI_STATIC",
+        cost = { 1, 2, 3, 4, 5, 6 },
+        color = { "PURPLE", "GREEN", "ORANGE", "YELLOW", "BLUE", "RED" },
+    }
+    rules.endGameBonus.starCompletion.MULTI = 15
+    rules.endGameBonus.starCompletion.MULTI_STATIC = 15
+    rules.endGameBonus.structureSet = 15
+end
+
+--- Purple side: monochrome outer stars
+GameRules.DEFAULTS.GLAZED_PURPLE_RULES = table.copy(GameRules.DEFAULTS.BASE_GAME_MONO_RULES)
+do
+    local rules = GameRules.DEFAULTS.GLAZED_PURPLE_RULES
+    rules.bonusSurrounds.enabled.fountain = true
+    rules.bonusSurrounds.bonusValueTiles.fountain = 1
+    rules.playerMat.stars[7] = {
+        type = "MULTI_STATIC",
+        cost = { 3, 3, 3, 3, 3, 3 },
+        color = { "ORANGE", "RED", "BLUE", "YELLOW", "GREEN", "PURPLE" },
+    }
+    rules.wildPerRound = { "ORANGE", "RED", "BLUE", "YELLOW", "GREEN", "PURPLE" }
+    rules.endGameBonus.starCompletion = {
+        MULTI = 15,
+        MULTI_STATIC = 15,
+        PURPLE = 14,
+        GREEN = 15,
+        YELLOW = 16,
+        BLUE = 17,
+        RED = 18,
+        ORANGE = 20,
+    }
+    rules.endGameBonus.slotCompletion = {
+        [1] = 3,
+        [2] = 6,
+        [3] = 18,
+        [4] = 12,
+    }
+    rules.endGameBonus.structureSet = 12
+end
+
 --- Rule sets a new game can be started with (the New Game menu), in display order
 GameRules.PRESETS = {
     { id = "base", label = "Base", rules = GameRules.DEFAULTS.BASE_GAME_RULES },
     { id = "mono", label = "Mono Stars", rules = GameRules.DEFAULTS.BASE_GAME_MONO_RULES },
+    { id = "glazed_orange", label = "Glazed Orange", rules = GameRules.DEFAULTS.GLAZED_ORANGE_RULES },
+    { id = "glazed_purple", label = "Glazed Purple", rules = GameRules.DEFAULTS.GLAZED_PURPLE_RULES },
 }
 
 --- @return table|nil preset the entry of GameRules.PRESETS with id \p id
