@@ -35,6 +35,7 @@ local CELL_ROWS = 1.5
 
 local STAR_SECTION = "Completed stars"
 local NUMBER_SECTION = "Every space of a number covered"
+local STRUCTURE_SECTION = "Each set of 4 different structures"
 
 --- Lay the dialog out for a \p w x \p h screen. Pure (no drawing), so it can be tested
 --- @param bonuses table[] EndGameBonus.reference rows, stars first
@@ -47,9 +48,15 @@ function BonusReferenceState.computeLayout(bonuses, w, h)
     local cellW = math.floor((innerW - (COLUMNS - 1) * pad) / COLUMNS)
     local cellH = math.floor(rowH * CELL_ROWS)
 
-    local stars, numbers = {}, {}
+    local stars, numbers, structures = {}, {}, {}
     for _, bonus in ipairs(bonuses) do
-        table.insert(bonus.kind == EndGameBonus.KIND.STAR and stars or numbers, bonus)
+        if bonus.kind == EndGameBonus.KIND.STAR then
+            table.insert(stars, bonus)
+        elseif bonus.kind == EndGameBonus.KIND.STRUCTURES then
+            table.insert(structures, bonus)
+        else
+            table.insert(numbers, bonus)
+        end
     end
 
     -- positions relative to the panel's top-left, offset once the panel's height is known
@@ -77,6 +84,7 @@ function BonusReferenceState.computeLayout(bonuses, w, h)
     end
     section(STAR_SECTION, stars)
     section(NUMBER_SECTION, numbers)
+    section(STRUCTURE_SECTION, structures)
 
     local backW = math.floor(innerW / 3)
     layout.back = { x = math.floor((panelW - backW) / 2), y = y, w = backW, h = rowH }

@@ -3,7 +3,9 @@
 ---     - number bonus: a tile with the number in its middle
 --- Used by the end-game bonus reference dialog and the game end sequence
 local EndGameBonus = require("cloudless_sky.model.end_game_bonus")
+local MatBonusView = require("cloudless_sky.view.mat_bonus_view")
 local StarType = require("cloudless_sky.model.star_type")
+local TileType = require("cloudless_sky.model.tile_type")
 local StarView = require("cloudless_sky.view.star_view")
 local TileView = require("cloudless_sky.view.tile_view")
 local ViewUtil = require("cloudless_sky.view.view_util")
@@ -75,7 +77,13 @@ function BonusIconView.drawStar(starType, x, y, size)
     love.graphics.setLineJoin("bevel")
     for slotIdx = 1, #StarView.SLOT_VERTEX_SCALARS do
         local vertices = slotVertices(slotIdx, x, y, size)
-        if color then
+        if starType == StarType.MULTI_STATIC then
+            -- a set color per space (Glazed Pavilion's center star): solid colors, unlike the
+            -- multicolor star's rainbow
+            local slotColor = TileView.TILE_COLOR[TileType.ORDERED[slotIdx]]
+            love.graphics.setColor(slotColor[1], slotColor[2], slotColor[3], 1)
+            love.graphics.polygon("fill", vertices)
+        elseif color then
             love.graphics.setColor(color[1], color[2], color[3], 1)
             love.graphics.polygon("fill", vertices)
         else
@@ -99,9 +107,23 @@ function BonusIconView.drawNumberTile(value, x, y, size)
     ViewUtil.printPixelText(text, ViewUtil.largestFontThatFits(text, textW, textH), textX, textY, textW, textH)
 end
 
+local STRUCTURE_OUTLINE = { 0.45, 0.45, 0.5, 1 }
+
+--- Draw a set of structures (a pillar, statue, window and fountain in a 2x2 grid), top-left at (x, y),
+--- \p size wide and tall
+function BonusIconView.drawStructureSet(x, y, size)
+    local cell = size / 2
+    for ii, kind in ipairs(EndGameBonus.SET_KINDS) do
+        local col, row = (ii - 1) % 2, math.floor((ii - 1) / 2)
+        MatBonusView.drawIcon(kind, x + (col + 0.5) * cell, y + (row + 0.5) * cell, cell * 0.85, false, STRUCTURE_OUTLINE)
+    end
+end
+
 --- Draw the icon for \p bonus (EndGameBonus), top-left at (x, y), \p size wide and tall
 function BonusIconView.drawIcon(bonus, x, y, size)
-    if bonus.kind == EndGameBonus.KIND.STAR then
+    if bonus.kind == EndGameBonus.KIND.STRUCTURES then
+        BonusIconView.drawStructureSet(x, y, size)
+    elseif bonus.kind == EndGameBonus.KIND.STAR then
         BonusIconView.drawStar(bonus.starType or StarType.MULTI, x, y, size)
     else
         BonusIconView.drawNumberTile(bonus.value, x, y, size)

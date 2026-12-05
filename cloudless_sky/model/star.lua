@@ -23,9 +23,9 @@ local TileType = require("cloudless_sky.model.tile_type")
 ---@class Star : Object
 local Star = Object:extend()
 
--- default Slot Color Order for the central multi_static star on the blue side
--- of the Glazed Pavilion mat
-Star.GLAZED_PAVILION_BLUE_SIDE_MULTI_STATIC_COLORS = {
+-- default Slot Color Order for the central multi_static star on the orange side
+-- of the Glazed Pavilion mat (see GameRules.DEFAULTS.GLAZED_ORANGE_RULES)
+Star.GLAZED_PAVILION_ORANGE_SIDE_MULTI_STATIC_COLORS = {
     TileType.PURPLE,
     TileType.GREEN,
     TileType.ORANGE,
@@ -35,7 +35,7 @@ Star.GLAZED_PAVILION_BLUE_SIDE_MULTI_STATIC_COLORS = {
 }
 
 -- default Slot Color Order for the central multi_static star on the purple side
--- of the Glazed Pavilion mat
+-- of the Glazed Pavilion mat (see GameRules.DEFAULTS.GLAZED_PURPLE_RULES)
 Star.GLAZED_PAVILION_PURPLE_SIDE_MULTI_STATIC_COLORS = {
     TileType.ORANGE,
     TileType.RED,
