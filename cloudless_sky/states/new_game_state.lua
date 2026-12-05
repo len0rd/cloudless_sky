@@ -29,6 +29,8 @@ local MIN_PANEL_W = 480
 local ROW_H = 0.07
 -- share of the panel's inner width for the labels on the left
 local LABEL_SHARE = 0.34
+-- rule preset buttons per row
+local PRESET_COLUMNS = 2
 
 local OUTLINE_COLOR = { 1, 1, 1, 0.5 }
 local LABEL_COLOR = { 1, 1, 1, 0.8 }
@@ -77,12 +79,13 @@ end
 
 --- @return table rects for a \p w x \p h window with \p count players: title, panel, and per row
 ---     { label, controls... }: players = { label, [2], [3], [4] }, names[ii] = { label, field },
----     preset = { label, [presetIdx]... }, back, start. Plus rowH and pad
+---     preset = { label, [presetIdx]... } (PRESET_COLUMNS to a row), back, start. Plus rowH and pad
 function NewGameState.layout(w, h, count)
     local rowH = math.floor(h * ROW_H)
     local pad = math.max(6, math.floor(rowH * 0.25))
-    -- players, names, preset, buttons
-    local numRows = 1 + count + 1 + 1
+    -- players, names, presets, buttons
+    local presetRows = math.ceil(#GameRules.PRESETS / PRESET_COLUMNS)
+    local numRows = 1 + count + presetRows + 1
     local panelW = math.min(w, math.max(MIN_PANEL_W, math.floor(w * PANEL_W)))
     local panelH = pad + numRows * (rowH + pad)
     local titleW = math.floor(w * TITLE_W)
@@ -118,7 +121,14 @@ function NewGameState.layout(w, h, count)
     for ii = 1, count do
         L.names[ii] = row(1)
     end
-    L.preset = row(#GameRules.PRESETS)
+    -- the presets: PRESET_COLUMNS to a row, the label beside the first row
+    L.preset = { label = { x = innerX, y = rowY, w = labelW, h = rowH } }
+    local presetW = math.floor((controlsW - (PRESET_COLUMNS - 1) * pad) / PRESET_COLUMNS)
+    for ii = 1, #GameRules.PRESETS do
+        local col, r = (ii - 1) % PRESET_COLUMNS, math.floor((ii - 1) / PRESET_COLUMNS)
+        L.preset[ii] = { x = controlsX + col * (presetW + pad), y = rowY + r * (rowH + pad), w = presetW, h = rowH }
+    end
+    rowY = rowY + presetRows * (rowH + pad)
     local buttonW = math.floor((innerW - pad) / 2)
     L.back = { x = innerX, y = rowY, w = buttonW, h = rowH }
     L.start = { x = innerX + buttonW + pad, y = rowY, w = innerW - buttonW - pad, h = rowH }
