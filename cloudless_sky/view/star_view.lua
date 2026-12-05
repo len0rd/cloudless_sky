@@ -397,6 +397,18 @@ function StarView:drawCostLabels(star, worldToScreen, worldScale)
 end
 
 --- @param star Star. Star model class instance that corresponds to this view
+--- @return table color of empty slot \p slotIdx: the star's pale color. A star with a set color per space
+---     (MULTI_STATIC) shows each space's color, so players can see what goes where
+function StarView:_unplacedColor(star, slotIdx)
+    if star.starType == StarType.MULTI_STATIC then
+        local color = StarView.UNPLACED_SLOT_COLOR[star.slotColorOrder[slotIdx]]
+        if color then
+            return color
+        end
+    end
+    return StarView.UNPLACED_SLOT_COLOR[self.starType]
+end
+
 function StarView:draw(star)
     local origR, origG, origB, origA = love.graphics.getColor()
     local origLineWidth = love.graphics.getLineWidth()
@@ -411,7 +423,7 @@ function StarView:draw(star)
 
     for ii = 1, #StarView.SLOT_VERTEX_SCALARS do
         if ii ~= hoveredSlot then
-            local unplacedColor = StarView.UNPLACED_SLOT_COLOR[self.starType]
+            local unplacedColor = self:_unplacedColor(star, ii)
             local anim = self.animatingSlots[ii]
             if anim then
                 -- draw empty slots underneath the tile thats bouncing in/shrinking out
@@ -431,7 +443,7 @@ function StarView:draw(star)
     end
     if hoveredSlot ~= 0 then
         -- slot is currently being hovered over. draw last for layering
-        local color = StarView.UNPLACED_SLOT_COLOR[self.starType]
+        local color = self:_unplacedColor(star, hoveredSlot)
         if star:isOccupied(hoveredSlot) then
             color = TileView.TILE_COLOR[star:tileAtSlot(hoveredSlot)]
         end
