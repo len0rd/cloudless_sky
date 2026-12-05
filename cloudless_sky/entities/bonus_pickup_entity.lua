@@ -3,9 +3,10 @@
 --- pick up. Clicking a tile selects or deselects it. Once exactly that many are selected the Take
 --- button turns on.
 ---
---- Only clicks on the overlay's panel are claimed, so the HUD (Undo, Menu, view toggle) still
---- works underneath. The overlay never reads the game state. It reports back through
---- mouseHandler.clickEvent:
+--- A click outside the overlay's panel dismisses it (sets .dismissed; the placement turn hides it, and
+--- the HUD's "Pickup Bonus" button brings it back) and isn't claimed, so it still reaches what's under
+--- it (eg: the HUD's Undo, Menu or view buttons). The overlay never reads the game state. It reports
+--- back through mouseHandler.clickEvent:
 ---     { type = bonusTilesTaken, tiles = { TileType -> count } }
 local Concord = require("cloudless_sky.extern.concord")
 local Anim = require("cloudless_sky.anim")
@@ -39,7 +40,8 @@ local SUBTLE_TEXT_COLOR = { 1, 1, 1, 0.75 }
 --- @param opts table {
 ---     tiles = { {tileType, slot|nil}, ... } the pool's tiles (slot: where the table's pool shows it),
 ---     numSlots = integer the pool's size, count = integer tiles to pick up,
----     title = string eg: "Pillar + Statue bonus", short = boolean the pool has fewer than earned }
+---     title = string eg: "Pillar + Statue bonus", short = boolean the pool has fewer than earned,
+---     selectedSlots = integer[]|nil pool slots to start selected (eg: when it's reopened) }
 function BonusPickupEntity.new(opts)
     local entity = Concord.entity()
     entity
@@ -58,6 +60,17 @@ function BonusPickupEntity.new(opts)
         entity.pool:addTileAt(t.tileType, t.slot)
     end
     entity.selected = {}
+    local wanted = {}
+    for _, slot in ipairs(opts.selectedSlots or {}) do
+        wanted[slot] = true
+    end
+    for _, tile in ipairs(entity.pool.tiles) do
+        if wanted[tile.slot] and entity:numSelected() < entity.count then
+            entity.selected[tile] = true
+        end
+    end
+    -- set by a click outside the panel
+    entity.dismissed = false
     entity.ui = suit.new()
     entity.tweens = flux.group()
     entity.appear = 0
@@ -86,6 +99,15 @@ function BonusPickupEntity:selectedTiles()
         tiles[tile.tileType] = (tiles[tile.tileType] or 0) + 1
     end
     return tiles
+end
+
+--- @return integer[] the pool slots of the selected tiles
+function BonusPickupEntity:selectedSlots()
+    local slots = {}
+    for tile in pairs(self.selected) do
+        table.insert(slots, tile.slot)
+    end
+    return slots
 end
 
 --- @return boolean True once the right number of tiles is selected
@@ -126,7 +148,12 @@ function BonusPickupEntity:mousePressed(cameraX, cameraY, worldX, worldY, button
         return true
     end
     local p = self.panel
-    return ViewUtil.ptInRect(cameraX, cameraY, p.x, p.y, p.w, p.h)
+    if ViewUtil.ptInRect(cameraX, cameraY, p.x, p.y, p.w, p.h) then
+        return true
+    end
+    -- outside: dismissed, and the click goes on to whatever is underneath
+    self.dismissed = true
+    return false
 end
 
 function BonusPickupEntity:update(dt, gameState)

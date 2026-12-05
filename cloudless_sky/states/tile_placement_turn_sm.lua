@@ -33,7 +33,9 @@ TilePlacementTurnStateMachine.STATES = {
     CONFIRM_PASS = 4,
     -- player has passed. waiting briefly before ending the turn
     PASSING = 5,
-    -- the placement completed bonus spaces: the player picks up their bonus tiles (BonusPickupEntity)
+    -- the placement completed bonus spaces: the player picks up their bonus tiles (BonusPickupEntity).
+    -- A click outside the overlay hides it (bonusHidden) so they can look around; the Done button then
+    -- reads "Pickup Bonus" and brings it back
     PICK_BONUS = 6,
 }
 
@@ -44,6 +46,9 @@ function TilePlacementTurnStateMachine:onEnter()
     self.passEndTimer = 0
     -- the bonus pickup overlay while in PICK_BONUS
     self.bonusPickup = nil
+    -- the overlay was dismissed (PICK_BONUS): Done reopens it. Tiles selected so far (pool slots) are kept
+    self.bonusHidden = false
+    self.bonusSelection = nil
     self:setViewFocus(WorldStateMachine.VIEW.MAT)
     -- usually WAIT_FOR_PLACEMENT. Not when resuming a turn from a loaded save game
     self:_setState(self:stateFromHistory())
@@ -51,7 +56,8 @@ function TilePlacementTurnStateMachine:onEnter()
 end
 
 function TilePlacementTurnStateMachine:hudButtons(state)
-    local done = state == self.STATES.WAIT_FOR_END
+    -- while picking up bonus tiles, Done only reopens a dismissed pickup overlay
+    local done = state == self.STATES.WAIT_FOR_END or (state == self.STATES.PICK_BONUS and self.bonusHidden)
     -- passing replaces placing a tile, so it's only possible before placing
     local pass = state == self.STATES.WAIT_FOR_PLACEMENT
     -- no undo mid-animation, while confirming a pass, or after passing (passing ends the turn)
@@ -81,16 +87,44 @@ function TilePlacementTurnStateMachine:stateFromHistory()
     return LegalMoves.bonusPickup(self.gameState) and self.STATES.PICK_BONUS or self.STATES.WAIT_FOR_END
 end
 
---- Set the turn state, opening the bonus pickup overlay on entering PICK_BONUS and closing it on leaving
+--- Set the turn state, opening the bonus pickup overlay on entering PICK_BONUS (unless it's been
+--- dismissed) and closing it on leaving
 function TilePlacementTurnStateMachine:_setState(newState)
+    local entering = newState == self.STATES.PICK_BONUS and self.state ~= newState
+    if newState ~= self.STATES.PICK_BONUS then
+        self.bonusHidden = false
+        self.bonusSelection = nil
+    end
     TurnStateMachine._setState(self, newState)
+    local hud = self.graphicsState.hud.container
+    hud:setDoneLabel(newState == self.STATES.PICK_BONUS and self.bonusHidden and "Pickup Bonus" or nil)
     if newState == self.STATES.PICK_BONUS then
-        if not self.bonusPickup then
-            self:_openBonusPickup()
+        if not self.bonusPickup and not self.bonusHidden then
+            self:_openBonusPickup(entering)
         end
     else
         self:_closeBonusPickup()
     end
+end
+
+--- Hide the bonus pickup overlay (dismissed by a click outside it), keeping its selection
+function TilePlacementTurnStateMachine:_hideBonusPickup()
+    self.bonusSelection = self.bonusPickup:selectedSlots()
+    self:_closeBonusPickup()
+    self.bonusHidden = true
+    self:_setState(self.STATES.PICK_BONUS)
+end
+
+--- "Pickup Bonus" (Done while the overlay is hidden): bring it back. Otherwise end the turn
+function TilePlacementTurnStateMachine:onDone()
+    if self.state == self.STATES.PICK_BONUS then
+        if self.bonusHidden then
+            self.bonusHidden = false
+            self:_setState(self.STATES.PICK_BONUS)
+        end
+        return
+    end
+    self.endTurnRequested = true
 end
 
 --- @return string eg: "Pillar + Statue bonus" for the bonus space indices \p bonuses on \p mat
@@ -102,7 +136,8 @@ function TilePlacementTurnStateMachine.bonusTitle(mat, bonuses)
     return table.concat(labels, " + ") .. (#labels > 1 and " bonuses" or " bonus")
 end
 
-function TilePlacementTurnStateMachine:_openBonusPickup()
+--- @param first boolean the first time for this placement: the completed bonuses' slots pulse
+function TilePlacementTurnStateMachine:_openBonusPickup(first)
     local owed = LegalMoves.bonusPickup(self.gameState)
     local pool = self.gameState.bonusPool
     local mat = self.gameState.players[self.playerIdx].mat
@@ -132,9 +167,13 @@ function TilePlacementTurnStateMachine:_openBonusPickup()
         count = owed.count,
         title = TilePlacementTurnStateMachine.bonusTitle(mat, owed.bonuses),
         short = owed.count < owed.bonusTiles,
+        selectedSlots = self.bonusSelection,
     })
     self.graphicsState.world:addEntity(self.bonusPickup)
 
+    if not first then
+        return
+    end
     -- pulse the slots around each completed bonus space
     local matEntity = self.graphicsState.matEntities[self.playerIdx]
     local perStar = {}
@@ -168,7 +207,9 @@ function TilePlacementTurnStateMachine:_takeBonusTiles(tiles)
 end
 
 function TilePlacementTurnStateMachine:onUpdate(dt)
-    if self.state == self.STATES.PASSING then
+    if self.state == self.STATES.PICK_BONUS and self.bonusPickup and self.bonusPickup.dismissed then
+        self:_hideBonusPickup()
+    elseif self.state == self.STATES.PASSING then
         self.passEndTimer = self.passEndTimer - dt
         if self.passEndTimer <= 0 then
             self.endTurnRequested = true

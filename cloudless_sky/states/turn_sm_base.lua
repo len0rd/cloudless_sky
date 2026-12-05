@@ -50,6 +50,11 @@ function TurnStateMachine:_undo()
     self:_setState(self:stateFromHistory())
 end
 
+--- The HUD's Done button (or space) was pressed while enabled. Ends the turn by default
+function TurnStateMachine:onDone()
+    self.endTurnRequested = true
+end
+
 function TurnStateMachine:onUpdate(dt) end
 
 function TurnStateMachine:onUndone(undoneActions) end
@@ -66,7 +71,7 @@ function TurnStateMachine:handleUserInput()
     if self:handleCommonClick(pressCtx) then
         return
     elseif pressCtx.type == eventTypes.endTurnClicked then
-        self.endTurnRequested = true
+        self:onDone()
     elseif pressCtx.type == eventTypes.undoClicked then
         if self.undoEnabled then
             self:_undo()
@@ -92,7 +97,7 @@ end
 function TurnStateMachine:keyreleased(key, code)
     if key == "space" then
         if self.graphicsState.hud.container.doneEnabled then
-            self.endTurnRequested = true
+            self:onDone()
         end
     else
         WorldStateMachine.keyreleased(self, key, code)

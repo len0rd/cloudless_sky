@@ -86,6 +86,11 @@ function PlayerHudContainerEntity.new()
 end
 
 --- Enable/disable the done button. Controlled by the turn state machine
+--- @param label string|nil the done button's text. nil: "Done"
+function PlayerHudContainerEntity:setDoneLabel(label)
+    self.doneLabel = label or "Done"
+end
+
 function PlayerHudContainerEntity:setDoneEnabled(enabled)
     self.doneEnabled = enabled
     -- pulse the done button so its obvious when its enabled
@@ -217,7 +222,7 @@ function PlayerHudContainerEntity:update(dt, gameState)
     self.ui:enterFrame()
 
     local cornerRadius = math.floor(self.doneRect.h * 0.25)
-    local doneBtn = self.ui:Button("Done", {
+    local doneBtn = self.ui:Button(self.doneLabel or "Done", {
         id = "hudDone",
         draw = ViewUtil.suitButtonDraw,
         color = self.doneEnabled and BUTTON_COLORS or DISABLED_BUTTON_COLORS,
